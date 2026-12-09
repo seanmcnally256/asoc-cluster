@@ -1,0 +1,6 @@
+# Applied to every namespace below; each one sets its own `namespace:`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - default-deny.yaml
+  - allow-dns.yaml
