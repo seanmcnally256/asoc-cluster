@@ -90,11 +90,12 @@ jobs:
             echo "::endgroup::"
           done
 
+      # CRD objects have no published schema; they come verbatim from the Flux release.
       - name: kubeconform (Kubernetes and Flux schemas, strict)
         run: >
           docker run --rm
           -v "$RUNNER_TEMP:/work:ro" "$KUBECONFORM_IMAGE"
-          -strict -summary
+          -strict -summary -skip CustomResourceDefinition
           -schema-location default
           -schema-location '/work/schemas/{{ .ResourceKind }}{{ .KindSuffix }}.json'
           /work/rendered
