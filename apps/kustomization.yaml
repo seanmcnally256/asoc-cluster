@@ -1,0 +1,4 @@
+# Workloads arrive here from Phase 3 on (Vector and ClickHouse first).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: []

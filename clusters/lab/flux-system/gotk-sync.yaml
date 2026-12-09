@@ -1,0 +1,27 @@
+# Flux pulls this public repository read-only: no token, no deploy key.
+# The node's first boot applies this directory once; from then on Flux
+# reconciles it, including upgrades to its own components.
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  ref:
+    branch: main
+  url: https://github.com/seanmcnally256/asoc-cluster
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  path: ./clusters/lab
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

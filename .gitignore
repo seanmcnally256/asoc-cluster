@@ -1,0 +1,22 @@
+# Kubernetes access
+kubeconfig
+*.kubeconfig
+.kube/
+
+# Secrets and keys (encrypted *.sops.yaml files are fine to commit)
+*.agekey
+age.key
+keys.txt
+*.pem
+*.key
+*.dec.yaml
+*.decrypted.*
+.env
+.env.*
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
