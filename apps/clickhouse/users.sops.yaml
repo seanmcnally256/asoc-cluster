@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: clickhouse-users
+type: Opaque
+stringData:
+    CLICKHOUSE_ADMIN_PASSWORD: ENC[AES256_GCM,data:iiAW+bu/V1kf6qtRIVQrWsmVvJ2gjVQWXUmFnRcRelmigQV8fTsSYXJEXqalUKlK,iv:4hWDx4VJTjeiowfODLeiHn+JisJtwVLvxi1XqI0/4eY=,tag:+TKPfaVdziaYI/AufAPaHw==,type:str]
+    CLICKHOUSE_INGEST_PASSWORD: ENC[AES256_GCM,data:5K9PYDDLc9BTT4VS6ygGoCj4gVg7HqWhuD08WtVttMrHERL3AGH6lZ1wUYLBfYuG,iv:k/fNsL8wbMrnmxFIRZlEM8kr1LXHTHSyItHw14lgOjA=,tag:lptT6X3rdSsg+VRzNsmIuw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAweEJTVWROZm5EVnQ2MmJI
+            aWg0MnJiTUIwWVdrdTJpN2RHaU1kR09PMHpjClJma05EVmIzTm4xODdncjZTWEpE
+            OFZJbXRZdEhiTTRRSFV3dE1Va09sa1UKLS0tIHl3Q1ZFWloyblcrZjdVODN0eXVj
+            V3JJZ2NScHhYTHdZeXFZUUdlWkZacHMKPbUrsfv4flar0/R7wzm6rPInzZSuou2g
+            CHzWIk6+0oaGHQPaeWCM/EGdAxkQHRyU9TRnB3Kw6Bmi+V0LK8PFQw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1jx58j67xfmhsnc0znt2awqwn0yks6sspvtal236ad2kdk0evepmsvwkfmu
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-10T02:50:34Z"
+    mac: ENC[AES256_GCM,data:PagT3rgDDx9PrB2ZjIPYjYmTjKMvvZRAXPKxaaAbArR8oIMVpiBhBbofDKFP+KNxTIMep/LXF2pNahU3DLzpDg6kv78SN4papZrNDdbN2NsHHSfSGhKNN3u67xHOzB8VbfRXCaO1g+caH6p9zl3cqNlkpWC+Rj/auGu3i3gZU58=,iv:mx/lz1NXytHARFc0E8ru+0dtu8es5EfNYUl65B3W3YQ=,tag:a85nLYKLkVfytUdXFAqX9w==,type:str]
+    version: 3.13.3

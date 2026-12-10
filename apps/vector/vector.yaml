@@ -1,0 +1,70 @@
+# ${aws_region} and ${ingest_queue_url} are filled in by Flux from the
+# cluster-settings ConfigMap. $${CLICKHOUSE_PASSWORD} reaches Vector as
+# ${CLICKHOUSE_PASSWORD}, which Vector reads from its environment.
+data_dir: /var/lib/vector
+
+sources:
+  cloudtrail_queue:
+    type: aws_sqs
+    region: ${aws_region}
+    queue_url: ${ingest_queue_url}
+    # With acknowledgements on, a message is deleted only after ClickHouse
+    # has accepted its row.
+    delete_message: true
+    decoding:
+      codec: json
+
+transforms:
+  cloudtrail_ocsf:
+    type: remap
+    inputs: [cloudtrail_queue]
+    # The message is an EventBridge envelope; the CloudTrail record is .detail.
+    source: |
+      d = object(.detail) ?? {}
+      who = object(d.userIdentity) ?? {}
+      issuer = object(who.sessionContext.sessionIssuer) ?? {}
+      failed = !is_null(d.errorCode)
+      . = {
+        "time": d.eventTime,
+        "metadata_uid": d.eventID,
+        "api_service_name": d.eventSource,
+        "api_operation": d.eventName,
+        "api_request_uid": d.requestID,
+        "actor_user_type": who.type,
+        "actor_user_uid": who.arn || who.principalId,
+        "actor_session_issuer": issuer.arn,
+        "src_endpoint_ip": d.sourceIPAddress,
+        "http_request_user_agent": d.userAgent,
+        "cloud_region": d.awsRegion,
+        "cloud_account_uid": d.recipientAccountId,
+        "status": if failed { "Failure" } else { "Success" },
+        "status_code": d.errorCode,
+        "status_detail": d.errorMessage,
+        "read_only": d.readOnly,
+        "unmapped": encode_json({
+          "requestParameters": d.requestParameters,
+          "responseElements": d.responseElements,
+          "additionalEventData": d.additionalEventData
+        }),
+        "raw": encode_json(d)
+      }
+
+sinks:
+  clickhouse:
+    type: clickhouse
+    inputs: [cloudtrail_ocsf]
+    endpoint: http://clickhouse.soc-data.svc.cluster.local:8123
+    database: soc
+    table: cloudtrail
+    auth:
+      strategy: basic
+      user: ingest
+      password: $${CLICKHOUSE_PASSWORD}
+    format: json_each_row
+    skip_unknown_fields: true
+    date_time_best_effort: true
+    acknowledgements:
+      enabled: true
+    # The ingest user may only insert, so the health check's query would fail.
+    healthcheck:
+      enabled: false
