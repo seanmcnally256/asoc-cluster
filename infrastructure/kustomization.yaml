@@ -6,3 +6,5 @@ resources:
   - namespaces/soc-data
   - namespaces/kagent
   - namespaces/soc-agents
+  - namespaces/soc-collect
+  - namespaces/honeypot

@@ -1,0 +1,12 @@
+# The HR MCP honeypot. Internet-facing through the tunnel, so assumed hostile:
+# restricted pod security, no egress at all (not even DNS), and ingress only
+# from the tunnel connector (apps/honeypot/networkpolicy.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: honeypot
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

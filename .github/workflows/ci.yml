@@ -27,6 +27,8 @@ env:
   KUBECONFORM_IMAGE: ghcr.io/yannh/kubeconform:v0.8.0
   # renovate: datasource=pypi depName=pyyaml
   PYYAML_VERSION: 6.0.3
+  # Same image as the deployed collectors.
+  VECTOR_IMAGE: timberio/vector:0.63.0-distroless-libc@sha256:5f46b23416108245581f8b87550ca1c1b23be78fb7dac9c4f51207ad03afc904
 
 jobs:
   secrets:
@@ -125,3 +127,21 @@ jobs:
           fi
           cat "$RUNNER_TEMP"/rendered/*.yaml |
             "$RUNNER_TEMP/venv/bin/python" .github/scripts/check-secrets.py
+
+  vector:
+    name: vector config tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The secrets backend needs its files to exist; the tests never connect.
+      - name: Unit-test the log collector's mapping
+        run: |
+          mkdir -p "$RUNNER_TEMP/secrets"
+          echo placeholder > "$RUNNER_TEMP/secrets/clickhouse_password"
+          docker run --rm \
+            -v "$PWD/apps/log-collector:/config:ro" \
+            -v "$RUNNER_TEMP/secrets:/etc/vector-secrets:ro" \
+            "$VECTOR_IMAGE" test /config/vector.yaml /config/vector.tests.yaml

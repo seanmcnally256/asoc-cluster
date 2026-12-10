@@ -51,6 +51,18 @@
                 <query>GRANT INSERT ON soc.*</query>
             </grants>
         </ingest>
+
+        <!-- The log collector: writes honeypot rows, nothing else. Only the
+             hash is here; the password is in apps/log-collector's Secret. -->
+        <collect>
+            <password_sha256_hex>12841fd9d58da35277a4c7fd007a5fe1874737d84e4ae3800549a5d8d9035711</password_sha256_hex>
+            <networks><ip>::/0</ip></networks>
+            <profile>default</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT INSERT ON soc.honeypot</query>
+            </grants>
+        </collect>
     </users>
 
     <quotas>

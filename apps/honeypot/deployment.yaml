@@ -1,0 +1,54 @@
+# The HR MCP honeypot (asoc-platform/honeypot), image pinned by digest.
+# It serves fake data and logs every request as JSON on stdout, which the
+# log collector ships to ClickHouse. It holds no credentials: no service
+# account token, no secrets, no service environment variables.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: honeypot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: honeypot
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: honeypot
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: honeypot
+          image: ghcr.io/seanmcnally256/asoc-honeypot:sha-3fedb5653972@sha256:6370977a01b1f23f2c18e25a8826cfdff67964ec356f1a4d73d26683c4a168b5
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

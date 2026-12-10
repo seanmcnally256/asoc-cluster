@@ -1,0 +1,107 @@
+# The node log collector: honeypot container logs into soc.honeypot.
+# Like apps/vector, Flux does not substitute this file and secrets come from
+# files (SECRET[files.<name>] reads /etc/vector-secrets/<name>).
+# Unit tests for the mapping are in vector.tests.yaml; CI runs them.
+data_dir: /var/lib/vector
+
+secret:
+  files:
+    type: directory
+    path: /etc/vector-secrets
+    remove_trailing_whitespace: true
+
+sources:
+  honeypot_logs:
+    type: kubernetes_logs
+    # Only the honeypot's pods; nothing else on the node is read.
+    extra_field_selector: metadata.namespace=honeypot
+    # A request line can carry 8 KiB of tool arguments or 16 KiB of raw body.
+    max_line_bytes: 131072
+
+transforms:
+  honeypot:
+    type: remap
+    inputs: [honeypot_logs]
+    # Each line is one JSON object from the honeypot. Anything else (a Python
+    # traceback, say) is kept as event "log" with only its raw text.
+    source: |
+      line = string(.message) ?? ""
+      p = object(parse_json(line) ?? {}) ?? {}
+
+      methods = []
+      tools = []
+      calls = []
+      client_name = null
+      client_version = null
+      protocol_version = null
+      for_each(array(p.rpc) ?? []) -> |_i, item| {
+        call = object(item) ?? {}
+        methods = push(methods, string(call.method) ?? "")
+        if is_string(call.tool) {
+          tools = push(tools, call.tool)
+          calls = push(calls, {"tool": call.tool, "arguments": call.arguments})
+        }
+        if is_string(call.client_name) {
+          client_name = call.client_name
+          client_version = call.client_version
+        }
+        if is_string(call.protocol_version) {
+          protocol_version = call.protocol_version
+        }
+      }
+      if is_string(p.tool) {
+        tools = push(tools, p.tool)
+      }
+
+      out = {}
+      out.time = p.ts || .timestamp
+      out.event = string(p.event) ?? "log"
+      out.event_uid = md5(line)
+      out.metadata_uid = p.request_id
+      out.pod_name = .kubernetes.pod_name
+      out.session_uid = p.session_id
+      out.src_endpoint_ip = p.client_ip
+      out.src_endpoint_location_country = p.client_country
+      out.http_request_user_agent = p.user_agent
+      out.http_request_http_method = p.http_method
+      out.http_request_url_path = p.path
+      out.http_request_url_query_string = p.query
+      out.http_request_length = p.bytes_in
+      out.http_response_code = p.status
+      out.http_response_length = p.bytes_out
+      out.duration = p.duration_ms
+      out.mcp_methods = methods
+      out.mcp_tools = tools
+      if length(calls) > 0 {
+        out.mcp_arguments = encode_json(calls)
+      }
+      out.mcp_client_name = client_name
+      out.mcp_client_version = client_version
+      out.mcp_protocol_version = protocol_version
+      out.records_served = p.records
+      out.employee_ids = p.employee_ids
+      out.sensitive = p.sensitive == true
+      out.bulk = p.bulk == true
+      out.write_attempt = p.write_attempt == true
+      out.raw = line
+      . = out
+
+sinks:
+  clickhouse:
+    type: clickhouse
+    inputs: [honeypot]
+    endpoint: http://clickhouse.soc-data.svc.cluster.local:8123
+    database: soc
+    table: honeypot
+    auth:
+      strategy: basic
+      user: collect
+      password: SECRET[files.clickhouse_password]
+    format: json_each_row
+    skip_unknown_fields: true
+    date_time_best_effort: true
+    acknowledgements:
+      enabled: true
+    # The collect user may only insert, so the health check's query would fail.
+    healthcheck:
+      enabled: false

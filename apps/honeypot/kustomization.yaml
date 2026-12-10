@@ -1,0 +1,12 @@
+# The HR MCP honeypot. Not reachable from the internet until the tunnel
+# (edge namespace) exists; until then only the kubelet's probes reach it.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: honeypot
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: asoc
+resources:
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml

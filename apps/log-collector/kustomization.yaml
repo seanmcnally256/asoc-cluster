@@ -1,0 +1,19 @@
+# The node log collector (Vector DaemonSet): honeypot logs into ClickHouse.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: soc-collect
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: asoc
+resources:
+  - clickhouse.sops.yaml
+  - daemonset.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  # Vector's own config; Flux must not substitute in it.
+  - name: log-collector-config
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - vector.yaml
