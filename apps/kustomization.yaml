@@ -1,5 +1,5 @@
 # Workloads: ClickHouse (soc-data), Vector (soc-ingest), the honeypot
-# (honeypot) and the node log collector (soc-collect).
+# (honeypot), the node log collector (soc-collect) and the tunnel (edge).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -7,3 +7,4 @@ resources:
   - vector
   - honeypot
   - log-collector
+  - edge

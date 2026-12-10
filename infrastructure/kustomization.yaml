@@ -8,3 +8,4 @@ resources:
   - namespaces/soc-agents
   - namespaces/soc-collect
   - namespaces/honeypot
+  - namespaces/edge
