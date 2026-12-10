@@ -3,4 +3,5 @@ kind: Kustomization
 namespace: soc-ingest
 resources:
   - namespace.yaml
+  - serviceaccount.yaml
   - ../../network-baseline
