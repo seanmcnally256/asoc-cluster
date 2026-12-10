@@ -10,8 +10,9 @@ rule that reaches 169.254.169.254:
   - a rule with no `to` (any destination), or
   - an `ipBlock` whose CIDR contains the address and does not except it.
 
-Only Vector's namespace may reach the metadata service, because Vector uses the
-node's role to read the ingest queue (ADR-0004).
+No namespace is exempt: pods that need AWS assume their own roles with service
+account tokens (asoc-infra ADR-0011). IMDSv2's hop limit of 1 is the second
+layer; this check keeps the first one honest.
 """
 
 import ipaddress
@@ -20,7 +21,6 @@ import sys
 import yaml
 
 METADATA = ipaddress.ip_address("169.254.169.254")
-ALLOWED_NAMESPACES = {"soc-ingest"}
 
 
 def reaches_metadata(rule):
@@ -47,8 +47,6 @@ def main():
         checked += 1
         meta = doc["metadata"]
         namespace = meta.get("namespace", "default")
-        if namespace in ALLOWED_NAMESPACES:
-            continue
         for rule in doc["spec"].get("egress", []):
             reason = reaches_metadata(rule)
             if reason:

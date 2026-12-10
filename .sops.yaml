@@ -1,0 +1,8 @@
+# Secrets are committed encrypted, as `*.sops.yaml` files. Only the values
+# under data/stringData are encrypted, so reviews still show what changed.
+# Encrypting needs only the public key below. Flux decrypts in the cluster
+# with the private key, which lives in AWS Parameter Store (asoc-infra ADR-0011).
+creation_rules:
+  - path_regex: \.sops\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: age1jx58j67xfmhsnc0znt2awqwn0yks6sspvtal236ad2kdk0evepmsvwkfmu

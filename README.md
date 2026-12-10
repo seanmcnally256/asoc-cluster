@@ -28,7 +28,14 @@ apps/                   workloads (from Phase 3)
 
 Each enforces the `restricted` Pod Security Standard and starts with **no network access except DNS**. A workload ships with NetworkPolicies that allow exactly the connections it needs. `default` gets the same deny-all baseline.
 
-**No pod reaches the EC2 instance metadata service**, which would hand it the node's AWS role. A CI check rejects any NetworkPolicy that opens a path to `169.254.169.254`. The one exception is Vector's namespace, which reads the ingest queue with the node's role ([ADR-0004](https://github.com/seanmcnally256/asoc-infra/blob/main/docs/adr/0004-node-access-and-credentials.md)).
+**No pod reaches the EC2 instance metadata service**, which would hand it the node's AWS role. A CI check rejects any NetworkPolicy that opens a path to `169.254.169.254`, with no exceptions. The node also sets IMDSv2's hop limit to 1, so a pod could not get a session token even without the policies.
+
+A pod that needs AWS assumes its own role with its service account token. IAM trusts the cluster's token issuer, and each role trusts exactly one service account. Today the only one is `soc-ingest/vector` ([ADR-0011](https://github.com/seanmcnally256/asoc-infra/blob/main/docs/adr/0011-secrets-and-workload-identity.md)).
+
+## Secrets and settings
+
+- **Secrets** are committed encrypted with [SOPS](https://getsops.io) as `*.sops.yaml` files. Only the values are encrypted, so a review still shows which keys changed. To add one, write the Secret and run `sops encrypt --in-place <file>.sops.yaml`; `.sops.yaml` supplies the public key. Flux decrypts in the cluster with the private key, which the node loads from AWS Parameter Store at boot. CI fails on any Secret that is not encrypted.
+- **Account-specific values** (queue URL, role ARNs, region) are not secret, but they stay out of this public repository. The node writes them to the ConfigMap `flux-system/cluster-settings`, and Flux fills in `${name}` placeholders from it. A literal `${` in a manifest therefore needs escaping as `$${`.
 
 ## How Flux gets here
 
@@ -40,7 +47,7 @@ Every PR runs:
 
 - **secret scan:** gitleaks over the full history, plus a self-test.
 - **lint:** actionlint, yamllint and shellcheck.
-- **validate manifests:** builds each Flux path, validates it against the Kubernetes and Flux schemas, and runs the metadata-service check.
+- **validate manifests:** builds each Flux path, validates it against the Kubernetes and Flux schemas, and checks that no pod can reach the metadata service and that every Secret is encrypted.
 
 CI holds no cloud credentials. `main` accepts changes only through pull requests with passing checks.
 

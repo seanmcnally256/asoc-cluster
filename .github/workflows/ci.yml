@@ -91,18 +91,32 @@ jobs:
           done
 
       # CRD objects have no published schema; they come verbatim from the Flux release.
+      # Secrets carry a `sops` block the schema does not know; the secrets check covers them.
       - name: kubeconform (Kubernetes and Flux schemas, strict)
         run: >
           docker run --rm
           -v "$RUNNER_TEMP:/work:ro" "$KUBECONFORM_IMAGE"
-          -strict -summary -skip CustomResourceDefinition
+          -strict -summary -skip CustomResourceDefinition,Secret
           -schema-location default
           -schema-location '/work/schemas/{{ .ResourceKind }}{{ .KindSuffix }}.json'
           /work/rendered
 
-      - name: No pod may reach the instance metadata service
+      - name: Set up the policy checks
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet "pyyaml==${PYYAML_VERSION}"
+
+      - name: No pod may reach the instance metadata service
+        run: |
           cat "$RUNNER_TEMP"/rendered/*.yaml |
             "$RUNNER_TEMP/venv/bin/python" .github/scripts/check-network-policies.py
+
+      - name: Every Secret is encrypted with SOPS
+        run: |
+          unencrypted="$(git ls-files -z '*.sops.yaml' '*.sops.yml' ':!:.sops.yaml' | xargs -0 --no-run-if-empty grep -L '^sops:' || true)"
+          if [[ -n "$unencrypted" ]]; then
+            echo "::error::Not encrypted: ${unencrypted}"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP"/rendered/*.yaml |
+            "$RUNNER_TEMP/venv/bin/python" .github/scripts/check-secrets.py
