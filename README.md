@@ -19,6 +19,7 @@ apps/                   workloads
   vector/                 CloudTrail from SQS into ClickHouse
   honeypot/               the HR MCP honeypot
   log-collector/          honeypot logs from the node into ClickHouse
+  edge/                   Cloudflare Tunnel connector, the honeypot's only route in
 ```
 
 ## Namespaces
@@ -29,12 +30,13 @@ apps/                   workloads
 | `soc-data` | ClickHouse: the log store |
 | `honeypot` | the HR MCP honeypot (internet-facing through the tunnel) |
 | `soc-collect` | the node log collector |
+| `edge` | cloudflared: the Cloudflare Tunnel connector |
 | `kagent` | the kagent controller |
 | `soc-agents` | the SOC agents and their MCP servers |
 
 Each enforces the `restricted` Pod Security Standard and starts with **no network access except DNS**. A workload ships with NetworkPolicies that allow exactly the connections it needs. `default` gets the same deny-all baseline. Two exceptions, both tighter or narrower than the rule:
 
-- `honeypot` gets **no egress at all**, not even DNS. Only the tunnel connector may reach it.
+- `honeypot` gets **no egress at all**, not even DNS. Only the tunnel connector may reach it. The connector dials out to Cloudflare, so the node has no open inbound port; the public hostname is set in the Cloudflare dashboard, not in this repository.
 - `soc-collect` enforces `privileged`, because reading `/var/log/pods` takes a read-only hostPath volume. It holds only the collector, which drops every capability and still warns and audits against `restricted`.
 
 **No pod reaches the EC2 instance metadata service**, which would hand it the node's AWS role. A CI check rejects any NetworkPolicy that opens a path to `169.254.169.254`, with no exceptions. The node also sets IMDSv2's hop limit to 1, so a pod could not get a session token even without the policies.

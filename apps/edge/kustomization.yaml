@@ -1,0 +1,11 @@
+# The Cloudflare Tunnel connector, the honeypot's only route in.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: edge
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: asoc
+resources:
+  - tunnel.sops.yaml
+  - deployment.yaml
+  - networkpolicy.yaml

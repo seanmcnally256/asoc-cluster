@@ -1,0 +1,39 @@
+# cloudflared dials out to Cloudflare's edge (port 7844 over QUIC or TCP, 443
+# for the API) and forwards to the honeypot. Nothing may connect to it, and
+# the internet rules except private ranges and the instance metadata service.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflared-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - protocol: UDP
+          port: 7844
+        - protocol: TCP
+          port: 7844
+        - protocol: TCP
+          port: 443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: honeypot
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: honeypot
+      ports:
+        - protocol: TCP
+          port: 8080
