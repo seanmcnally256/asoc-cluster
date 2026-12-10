@@ -111,6 +111,11 @@ jobs:
           cat "$RUNNER_TEMP"/rendered/*.yaml |
             "$RUNNER_TEMP/venv/bin/python" .github/scripts/check-network-policies.py
 
+      - name: Flux can fill in every variable
+        run: |
+          cat "$RUNNER_TEMP"/rendered/*.yaml |
+            "$RUNNER_TEMP/venv/bin/python" .github/scripts/check-substitutions.py
+
       - name: Every Secret is encrypted with SOPS
         run: |
           unencrypted="$(git ls-files -z '*.sops.yaml' '*.sops.yml' ':!:.sops.yaml' | xargs -0 --no-run-if-empty grep -L '^sops:' || true)"

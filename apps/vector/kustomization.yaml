@@ -10,6 +10,10 @@ resources:
   - deployment.yaml
   - networkpolicy.yaml
 configMapGenerator:
+  # Vector interpolates its own environment variables; Flux must not.
   - name: vector-config
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
     files:
       - vector.yaml
