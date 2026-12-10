@@ -17,6 +17,9 @@ sources:
     extra_field_selector: metadata.namespace=honeypot
     # A request line can carry 8 KiB of tool arguments or 16 KiB of raw body.
     max_line_bytes: 131072
+    # Look for new log files every 5 s (default 60 s), so a new honeypot pod's
+    # first requests arrive promptly. Cheap: one namespace's files.
+    glob_minimum_cooldown_ms: 5000
 
 transforms:
   honeypot:
@@ -100,8 +103,8 @@ sinks:
     format: json_each_row
     skip_unknown_fields: true
     date_time_best_effort: true
-    acknowledgements:
-      enabled: true
+    # No end-to-end acknowledgements: kubernetes_logs cannot use them. Read
+    # positions are kept in data_dir, and a lost batch is retried by the sink.
     # The collect user may only insert, so the health check's query would fail.
     healthcheck:
       enabled: false
