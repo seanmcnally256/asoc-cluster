@@ -113,7 +113,7 @@ jobs:
 
       - name: Every Secret is encrypted with SOPS
         run: |
-          unencrypted="$(git ls-files -z '*.sops.yaml' '*.sops.yml' | xargs -0 --no-run-if-empty grep -L '^sops:' || true)"
+          unencrypted="$(git ls-files -z '*.sops.yaml' '*.sops.yml' ':!:.sops.yaml' | xargs -0 --no-run-if-empty grep -L '^sops:' || true)"
           if [[ -n "$unencrypted" ]]; then
             echo "::error::Not encrypted: ${unencrypted}"
             exit 1
