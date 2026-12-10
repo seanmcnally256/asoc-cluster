@@ -1,0 +1,8 @@
+# Account-specific settings for Vector, filled in by Flux from cluster-settings
+# and read by Vector as files (see vector.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vector-settings
+data:
+  queue_url: ${ingest_queue_url}

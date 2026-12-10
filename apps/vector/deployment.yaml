@@ -33,19 +33,12 @@ spec:
           env:
             - name: AWS_REGION
               value: ${aws_region}
-            - name: INGEST_QUEUE_URL
-              value: ${ingest_queue_url}
             - name: AWS_ROLE_ARN
               value: ${ingest_role_arn}
             - name: AWS_WEB_IDENTITY_TOKEN_FILE
               value: /var/run/secrets/sts.amazonaws.com/token
             - name: AWS_ROLE_SESSION_NAME
               value: vector
-            - name: CLICKHOUSE_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: vector-clickhouse
-                  key: CLICKHOUSE_PASSWORD
           resources:
             requests:
               cpu: 50m
@@ -66,10 +59,27 @@ spec:
             - name: aws-token
               mountPath: /var/run/secrets/sts.amazonaws.com
               readOnly: true
+            - name: secrets
+              mountPath: /etc/vector-secrets
+              readOnly: true
       volumes:
         - name: config
           configMap:
             name: vector-config
+        # Files read by Vector's secrets backend (SECRET[files.<name>]).
+        - name: secrets
+          projected:
+            sources:
+              - configMap:
+                  name: vector-settings
+                  items:
+                    - key: queue_url
+                      path: queue_url
+              - secret:
+                  name: vector-clickhouse
+                  items:
+                    - key: CLICKHOUSE_PASSWORD
+                      path: clickhouse_password
         - name: data
           emptyDir: {}
         - name: aws-token

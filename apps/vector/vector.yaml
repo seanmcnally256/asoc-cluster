@@ -1,13 +1,20 @@
-# Flux does not substitute this file (see kustomization.yaml): every variable
-# here is Vector's own, read from the container's environment, which the
-# Deployment fills from cluster-settings and a Secret.
+# Flux does not substitute this file (see kustomization.yaml), and Vector 0.63
+# does not expand environment variables in it (off by default for safety).
+# Account-specific and secret values come from files instead, through
+# Vector's secrets backend: SECRET[files.<name>] reads /etc/vector-secrets/<name>.
+# The region needs no reference: the AWS SDK reads AWS_REGION itself.
 data_dir: /var/lib/vector
+
+secret:
+  files:
+    type: directory
+    path: /etc/vector-secrets
+    remove_trailing_whitespace: true
 
 sources:
   cloudtrail_queue:
     type: aws_sqs
-    region: ${AWS_REGION}
-    queue_url: ${INGEST_QUEUE_URL}
+    queue_url: SECRET[files.queue_url]
     # With acknowledgements on, a message is deleted only after ClickHouse
     # has accepted its row.
     delete_message: true
@@ -63,7 +70,7 @@ sinks:
     auth:
       strategy: basic
       user: ingest
-      password: ${CLICKHOUSE_PASSWORD}
+      password: SECRET[files.clickhouse_password]
     format: json_each_row
     skip_unknown_fields: true
     date_time_best_effort: true
