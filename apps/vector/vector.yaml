@@ -23,31 +23,35 @@ transforms:
       d = object(.detail) ?? {}
       who = object(d.userIdentity) ?? {}
       issuer = object(who.sessionContext.sessionIssuer) ?? {}
-      failed = !is_null(d.errorCode)
-      . = {
-        "time": d.eventTime,
-        "metadata_uid": d.eventID,
-        "api_service_name": d.eventSource,
-        "api_operation": d.eventName,
-        "api_request_uid": d.requestID,
-        "actor_user_type": who.type,
-        "actor_user_uid": who.arn || who.principalId,
-        "actor_session_issuer": issuer.arn,
-        "src_endpoint_ip": d.sourceIPAddress,
-        "http_request_user_agent": d.userAgent,
-        "cloud_region": d.awsRegion,
-        "cloud_account_uid": d.recipientAccountId,
-        "status": if failed { "Failure" } else { "Success" },
-        "status_code": d.errorCode,
-        "status_detail": d.errorMessage,
-        "read_only": d.readOnly,
-        "unmapped": encode_json({
-          "requestParameters": d.requestParameters,
-          "responseElements": d.responseElements,
-          "additionalEventData": d.additionalEventData
-        }),
-        "raw": encode_json(d)
-      }
+      uid = who.arn
+      if is_null(uid) { uid = who.principalId }
+      status = "Success"
+      if !is_null(d.errorCode) { status = "Failure" }
+      extra = {}
+      extra.requestParameters = d.requestParameters
+      extra.responseElements = d.responseElements
+      extra.additionalEventData = d.additionalEventData
+
+      out = {}
+      out.time = d.eventTime
+      out.metadata_uid = d.eventID
+      out.api_service_name = d.eventSource
+      out.api_operation = d.eventName
+      out.api_request_uid = d.requestID
+      out.actor_user_type = who.type
+      out.actor_user_uid = uid
+      out.actor_session_issuer = issuer.arn
+      out.src_endpoint_ip = d.sourceIPAddress
+      out.http_request_user_agent = d.userAgent
+      out.cloud_region = d.awsRegion
+      out.cloud_account_uid = d.recipientAccountId
+      out.status = status
+      out.status_code = d.errorCode
+      out.status_detail = d.errorMessage
+      out.read_only = d.readOnly
+      out.unmapped = encode_json(extra)
+      out.raw = encode_json(d)
+      . = out
 
 sinks:
   clickhouse:

@@ -6,9 +6,29 @@
         <default>
             <max_memory_usage>1073741824</max_memory_usage>
         </default>
+        <readonly>
+            <readonly>1</readonly>
+        </readonly>
     </profiles>
 
     <users>
+        <!-- The image's entrypoint looks this user up before the server starts,
+             so it must exist. It is unusable: the password is the hash of a
+             random value that was discarded, it is local to the pod only, and
+             it is read-only with nothing to read. -->
+        <default>
+            <password_sha256_hex>9db73df32f06cf2e16231fa340b6b1429c4c4bc5e925cc5ed0d110b622cfe94a</password_sha256_hex>
+            <networks>
+                <ip>127.0.0.1</ip>
+                <ip>::1</ip>
+            </networks>
+            <profile>readonly</profile>
+            <quota>default</quota>
+            <grants>
+                <query>GRANT SELECT ON system.one</query>
+            </grants>
+        </default>
+
         <!-- Applies the schema (schema Job only). -->
         <admin>
             <password from_env="CLICKHOUSE_ADMIN_PASSWORD"/>
