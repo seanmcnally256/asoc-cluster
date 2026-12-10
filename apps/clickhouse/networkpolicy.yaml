@@ -1,0 +1,49 @@
+# Who may talk to ClickHouse: Vector (HTTP, to insert) and the schema Job
+# (native protocol). Everything else stays denied by the namespace baseline.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clickhouse-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: clickhouse
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: soc-ingest
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vector
+      ports:
+        - protocol: TCP
+          port: 8123
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: clickhouse-schema
+      ports:
+        - protocol: TCP
+          port: 9000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clickhouse-schema-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: clickhouse-schema
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: clickhouse
+      ports:
+        - protocol: TCP
+          port: 9000

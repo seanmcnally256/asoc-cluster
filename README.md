@@ -14,7 +14,9 @@ clusters/lab/           Flux entry point for the lab cluster
 infrastructure/         cluster baseline
   namespaces/             one folder per namespace
   network-baseline/       default deny + DNS, stamped into every namespace
-apps/                   workloads (from Phase 3)
+apps/                   workloads
+  clickhouse/             log store, users, schema Job (schema/*.sql)
+  vector/                 CloudTrail from SQS into ClickHouse
 ```
 
 ## Namespaces
@@ -31,6 +33,12 @@ Each enforces the `restricted` Pod Security Standard and starts with **no networ
 **No pod reaches the EC2 instance metadata service**, which would hand it the node's AWS role. A CI check rejects any NetworkPolicy that opens a path to `169.254.169.254`, with no exceptions. The node also sets IMDSv2's hop limit to 1, so a pod could not get a session token even without the policies.
 
 A pod that needs AWS assumes its own role with its service account token. IAM trusts the cluster's token issuer, and each role trusts exactly one service account. Today the only one is `soc-ingest/vector` ([ADR-0011](https://github.com/seanmcnally256/asoc-infra/blob/main/docs/adr/0011-secrets-and-workload-identity.md)).
+
+## Log pipeline
+
+CloudTrail management events reach an SQS queue through EventBridge. Vector reads them with the ingest role, maps each record to OCSF API Activity columns (`api_operation`, `actor_user_uid`, and so on: OCSF paths with `.` written as `_`), and inserts them into `soc.cloudtrail` in ClickHouse. A message leaves the queue only after ClickHouse has accepted it. Rows live for 30 days.
+
+ClickHouse has one user per job: `admin` for the schema Job and `ingest` for Vector, which may only insert. Nothing can create users at runtime. A NetworkPolicy lets only Vector and the schema Job connect. The schema lives in `apps/clickhouse/schema/` as numbered SQL files; the Job applies each one once and records it in `soc.schema_migrations`.
 
 ## Secrets and settings
 

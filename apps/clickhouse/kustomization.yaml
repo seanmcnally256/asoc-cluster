@@ -1,0 +1,27 @@
+# ClickHouse, the log store: one server, schema applied by a Job, two users
+# (admin for the schema Job, ingest for Vector), reachable only from those.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: soc-data
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: asoc
+resources:
+  - users.sops.yaml
+  - statefulset.yaml
+  - service.yaml
+  - schema-job.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: clickhouse-config
+    files:
+      - config.xml
+      - users.xml
+  # A shell script: Flux must not substitute its $variables.
+  - name: clickhouse-schema
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+    files:
+      - migrate.sh
+      - schema/0001_cloudtrail.sql

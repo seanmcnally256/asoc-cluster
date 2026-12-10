@@ -1,0 +1,15 @@
+# Vector: CloudTrail events from SQS, mapped to OCSF columns, into ClickHouse.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: soc-ingest
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: asoc
+resources:
+  - clickhouse.sops.yaml
+  - deployment.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: vector-config
+    files:
+      - vector.yaml
