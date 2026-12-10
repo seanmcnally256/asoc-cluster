@@ -32,7 +32,7 @@ Each enforces the `restricted` Pod Security Standard and starts with **no networ
 
 **No pod reaches the EC2 instance metadata service**, which would hand it the node's AWS role. A CI check rejects any NetworkPolicy that opens a path to `169.254.169.254`, with no exceptions. The node also sets IMDSv2's hop limit to 1, so a pod could not get a session token even without the policies.
 
-A pod that needs AWS assumes its own role with its service account token. IAM trusts the cluster's token issuer, and each role trusts exactly one service account. Today the only one is `soc-ingest/vector` ([ADR-0011](https://github.com/seanmcnally256/asoc-infra/blob/main/docs/adr/0011-secrets-and-workload-identity.md)).
+A pod that needs AWS assumes its own role with its service account token. IAM trusts the cluster's token issuer, and each role trusts exactly one service account. Today the only one is `soc-ingest/vector`.
 
 ## Log pipeline
 
@@ -47,7 +47,7 @@ ClickHouse has one user per job: `admin` for the schema Job and `ingest` for Vec
 
 ## How Flux gets here
 
-The node's first boot installs k3s, then applies `clusters/lab/flux-system` once. From then on Flux manages everything, itself included. Renovate regenerates `gotk-components.yaml` when Flux releases, and the upgrade ships as an ordinary PR. Why it works this way: [ADR-0009](https://github.com/seanmcnally256/asoc-infra/blob/main/docs/adr/0009-flux-from-first-boot.md).
+The node's first boot installs k3s, then applies `clusters/lab/flux-system` once. From then on Flux manages everything, itself included. Renovate regenerates `gotk-components.yaml` when Flux releases, and the upgrade ships as an ordinary PR.
 
 ## Checks
 
