@@ -1,0 +1,90 @@
+# Unit tests for the honeypot mapping in vector.yaml, run in CI with
+# `vector test vector.yaml vector.tests.yaml`. Not deployed.
+tests:
+  - name: tool call over HTTP
+    inputs:
+      - insert_at: honeypot
+        type: log
+        log_fields:
+          message: >-
+            {"ts":"2026-12-10T05:00:00.123Z","event":"http.request","request_id":"r-1","session_id":"s-1",
+            "client_ip":"203.0.113.9","client_country":"NL","user_agent":"probe/1.0","http_method":"POST",
+            "path":"/mcp","query":"","status":200,"duration_ms":4.2,"bytes_in":180,"bytes_out":900,
+            "rpc":[{"method":"tools/call","id":"3","tool":"get_compensation","arguments":"{\"employee_id\": \"QF1001\"}"}]}
+          kubernetes.pod_name: honeypot-abc
+    outputs:
+      - extract_from: honeypot
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.event, "http.request")
+              assert_eq!(.time, "2026-12-10T05:00:00.123Z")
+              assert_eq!(.metadata_uid, "r-1")
+              assert_eq!(.pod_name, "honeypot-abc")
+              assert_eq!(.src_endpoint_ip, "203.0.113.9")
+              assert_eq!(.src_endpoint_location_country, "NL")
+              assert_eq!(.http_response_code, 200)
+              assert_eq!(.mcp_methods, ["tools/call"])
+              assert_eq!(.mcp_tools, ["get_compensation"])
+              assert_eq!(parse_json!(.mcp_arguments), [{"tool": "get_compensation", "arguments": "{\"employee_id\": \"QF1001\"}"}])
+              assert_eq!(.sensitive, false)
+              assert_eq!(length!(.event_uid), 32)
+              assert!(starts_with!(.raw, "{\"ts\""))
+
+  - name: legacy initialize names the client
+    inputs:
+      - insert_at: honeypot
+        type: log
+        log_fields:
+          message: >-
+            {"ts":"2026-12-10T05:00:01.000Z","event":"http.request","request_id":"r-2","http_method":"POST","path":"/mcp",
+            "status":200,"rpc":[{"method":"initialize","id":"1","client_name":"claude-code","client_version":"2.1",
+            "protocol_version":"2025-06-18"}]}
+    outputs:
+      - extract_from: honeypot
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.mcp_methods, ["initialize"])
+              assert_eq!(.mcp_tools, [])
+              assert_eq!(.mcp_client_name, "claude-code")
+              assert_eq!(.mcp_client_version, "2.1")
+              assert_eq!(.mcp_protocol_version, "2025-06-18")
+              assert!(!exists(.mcp_arguments))
+
+  - name: tool result flags a bulk export
+    inputs:
+      - insert_at: honeypot
+        type: log
+        log_fields:
+          message: >-
+            {"ts":"2026-12-10T05:00:02.000Z","event":"tool.result","tool":"export_directory","records":2,
+            "employee_ids":["QF1001","QF1002"],"bulk":true}
+    outputs:
+      - extract_from: honeypot
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.event, "tool.result")
+              assert_eq!(.mcp_tools, ["export_directory"])
+              assert_eq!(.records_served, 2)
+              assert_eq!(.employee_ids, ["QF1001", "QF1002"])
+              assert_eq!(.bulk, true)
+              assert_eq!(.sensitive, false)
+              assert_eq!(.write_attempt, false)
+
+  - name: a line that is not JSON is kept raw
+    inputs:
+      - insert_at: honeypot
+        type: log
+        log_fields:
+          message: "Traceback (most recent call last):"
+    outputs:
+      - extract_from: honeypot
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.event, "log")
+              assert_eq!(.raw, "Traceback (most recent call last):")
+              assert_eq!(.mcp_methods, [])
+              assert!(exists(.time))

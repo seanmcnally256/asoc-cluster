@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: log-collector-clickhouse
+type: Opaque
+stringData:
+    CLICKHOUSE_PASSWORD: ENC[AES256_GCM,data:0CKyac6p7tLGH+lAzVWwYXqhcv7M6l5/g2utqw2p0Foj0KvNX5NYp7Cr7g==,iv:TO1VM3q4ZkrsiNdngtvDQwWVNsPaiQfYfnwHa8Nppr4=,tag:jym7RkWT44EbdqyJkhLm0Q==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSA4dzIveWZWVUdXZlJYWVVP
+            SjZodG5hL3A5NzQrRE9OamFQMW93OG1tMUFZCnNyWGJ3eVBPK1lQRkhWSS9yRDNL
+            cTU5VlRMZzVrdFhpNlBTOXFSY3FKaGsKLS0tIGFoVFVsUnlGNjQzWUR3dHZudmN5
+            YjBEcG9ISEwvb1l2aVdSU09jUStpQ3cKkrrbYTCS04shrlRQ9+YjQak00on3OQLG
+            /K28ydr6XX4rFOdnW3oJhwEIN9swaWir0FQNtMAxjh2rGon1reoGZw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1jx58j67xfmhsnc0znt2awqwn0yks6sspvtal236ad2kdk0evepmsvwkfmu
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-10T04:57:12Z"
+    mac: ENC[AES256_GCM,data:P+nH133gH5zYWYmN4iOcpIaMS98KC3Fa5Z+GIpIceQi/7KqFJOfLuWDHi+O+kaG7ruu2y+rl0EflHix5xYzbOPZ/o+mN8EEh9JOOsPibUmlOWWYbmK6oxLAJ1jfHSxnv8W6FYOAOM4NBR/wZ4BfXxWF7bVcgE5VoGWlM8hR9jYs=,iv:zBPDw0Xdaed2ROBz2+1hFMPeoXB3T/6nU2oOUGaKPKk=,tag:KCV517HZ9dUi7ZcIJeybhA==,type:str]
+    version: 3.13.3

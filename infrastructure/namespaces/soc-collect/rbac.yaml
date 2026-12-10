@@ -1,0 +1,29 @@
+# The collector reads pod, namespace and node metadata (to label each log line
+# and find the files for its node). Read-only, and nothing else: no secrets,
+# no logs API, no writes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: log-collector
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: log-collector
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces, nodes]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: log-collector
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: log-collector
+subjects:
+  - kind: ServiceAccount
+    name: log-collector
+    namespace: soc-collect

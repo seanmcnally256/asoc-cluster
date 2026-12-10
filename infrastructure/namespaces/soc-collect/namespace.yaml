@@ -1,0 +1,14 @@
+# Node log collection: a Vector DaemonSet that reads container logs from the
+# node's /var/log/pods. That needs a read-only hostPath volume, which the
+# restricted and baseline profiles forbid, so this namespace enforces
+# `privileged`. It still warns and audits against `restricted`, and holds
+# nothing but the collector, so soc-ingest can stay restricted.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: soc-collect
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

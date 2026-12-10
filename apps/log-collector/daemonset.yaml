@@ -1,0 +1,78 @@
+# Vector on every node, reading container logs from /var/log/pods (read-only).
+# Those files belong to root, so the collector runs as uid 0, but with every
+# capability dropped, a read-only root filesystem and no privilege escalation.
+# The service account token is mounted: it lists pod metadata (rbac.yaml in
+# infrastructure/namespaces/soc-collect).
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: log-collector
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: log-collector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: log-collector
+    spec:
+      serviceAccountName: log-collector
+      enableServiceLinks: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vector
+          image: timberio/vector:0.63.0-distroless-libc@sha256:5f46b23416108245581f8b87550ca1c1b23be78fb7dac9c4f51207ad03afc904
+          args: [--config, /etc/vector/vector.yaml]
+          env:
+            - name: VECTOR_SELF_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/vector
+              readOnly: true
+            - name: secrets
+              mountPath: /etc/vector-secrets
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/vector
+            - name: pod-logs
+              mountPath: /var/log/pods
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: log-collector-config
+            items:
+              - key: vector.yaml
+                path: vector.yaml
+        - name: secrets
+          secret:
+            secretName: log-collector-clickhouse
+            items:
+              - key: CLICKHOUSE_PASSWORD
+                path: clickhouse_password
+        # Read positions. Lost on rescheduling, after which files are read
+        # again; soc.honeypot drops the duplicate rows.
+        - name: data
+          emptyDir: {}
+        - name: pod-logs
+          hostPath:
+            path: /var/log/pods
+            type: Directory

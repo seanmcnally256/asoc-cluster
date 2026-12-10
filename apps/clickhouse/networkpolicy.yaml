@@ -1,4 +1,5 @@
-# Who may talk to ClickHouse: Vector (HTTP, to insert) and the schema Job
+# Who may talk to ClickHouse: the two Vectors (HTTP, to insert: CloudTrail
+# from soc-ingest, honeypot logs from soc-collect) and the schema Job
 # (native protocol). Everything else stays denied by the namespace baseline.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -18,6 +19,16 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/name: vector
+      ports:
+        - protocol: TCP
+          port: 8123
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: soc-collect
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: log-collector
       ports:
         - protocol: TCP
           port: 8123

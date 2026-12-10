@@ -1,0 +1,8 @@
+# Default deny without the DNS allowance the other namespaces get: the
+# honeypot resolves nothing and connects to nothing.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: honeypot
+resources:
+  - namespace.yaml
+  - ../../network-baseline/deny-all

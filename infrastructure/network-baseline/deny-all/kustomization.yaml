@@ -1,0 +1,5 @@
+# Just the deny-all policy, for namespaces that get no DNS either.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - default-deny.yaml

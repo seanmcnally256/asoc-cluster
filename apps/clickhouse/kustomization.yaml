@@ -1,5 +1,6 @@
-# ClickHouse, the log store: one server, schema applied by a Job, two users
-# (admin for the schema Job, ingest for Vector), reachable only from those.
+# ClickHouse, the log store: one server, schema applied by a Job, three users
+# (admin for the schema Job, ingest for Vector, collect for the log
+# collector), reachable only from those.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: soc-data
@@ -25,3 +26,4 @@ configMapGenerator:
     files:
       - migrate.sh
       - schema/0001_cloudtrail.sql
+      - schema/0002_honeypot.sql

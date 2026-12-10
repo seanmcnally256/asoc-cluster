@@ -1,0 +1,24 @@
+# Only the tunnel connector (cloudflared, in the edge namespace) may reach the
+# honeypot. The namespace denies all egress, so a compromised honeypot cannot
+# call out, resolve names or reach anything else in the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: honeypot-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: honeypot
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: edge
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudflared
+      ports:
+        - protocol: TCP
+          port: 8080
