@@ -1,6 +1,6 @@
 # AWS access: a projected service account token (audience sts.amazonaws.com)
 # that the AWS SDK exchanges for the ingest role (asoc-infra ADR-0011). The
-# role ARN is filled in by Flux from cluster-settings.
+# role ARN, region and queue URL are filled in by Flux from cluster-settings.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,6 +31,10 @@ spec:
           image: timberio/vector:0.63.0-distroless-libc@sha256:5f46b23416108245581f8b87550ca1c1b23be78fb7dac9c4f51207ad03afc904
           args: [--config, /etc/vector/vector.yaml]
           env:
+            - name: AWS_REGION
+              value: ${aws_region}
+            - name: INGEST_QUEUE_URL
+              value: ${ingest_queue_url}
             - name: AWS_ROLE_ARN
               value: ${ingest_role_arn}
             - name: AWS_WEB_IDENTITY_TOKEN_FILE

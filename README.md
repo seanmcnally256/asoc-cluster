@@ -43,7 +43,7 @@ ClickHouse has one user per job: `admin` for the schema Job and `ingest` for Vec
 ## Secrets and settings
 
 - **Secrets** are committed encrypted with [SOPS](https://getsops.io) as `*.sops.yaml` files. Only the values are encrypted, so a review still shows which keys changed. To add one, write the Secret and run `sops encrypt --in-place <file>.sops.yaml`; `.sops.yaml` supplies the public key. Flux decrypts in the cluster with the private key, which the node loads from AWS Parameter Store at boot. CI fails on any Secret that is not encrypted.
-- **Account-specific values** (queue URL, role ARNs, region) are not secret, but they stay out of this public repository. The node writes them to the ConfigMap `flux-system/cluster-settings`, and Flux fills in `${name}` placeholders from it. A literal `${` in a manifest therefore needs escaping as `$${`.
+- **Account-specific values** (queue URL, role ARNs, region) are not secret, but they stay out of this public repository. The node writes them to the ConfigMap `flux-system/cluster-settings`, and Flux fills in `${name}` placeholders from it. A literal `${` in a manifest therefore needs escaping as `$${`, or the resource needs the annotation `kustomize.toolkit.fluxcd.io/substitute: disabled` (Vector's config and the schema script use it). Flux checks strictly, comments included, so CI fails on any `${name}` it could not fill in.
 
 ## How Flux gets here
 

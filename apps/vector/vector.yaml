@@ -1,13 +1,13 @@
-# ${aws_region} and ${ingest_queue_url} are filled in by Flux from the
-# cluster-settings ConfigMap. $${CLICKHOUSE_PASSWORD} reaches Vector as
-# ${CLICKHOUSE_PASSWORD}, which Vector reads from its environment.
+# Flux does not substitute this file (see kustomization.yaml): every variable
+# here is Vector's own, read from the container's environment, which the
+# Deployment fills from cluster-settings and a Secret.
 data_dir: /var/lib/vector
 
 sources:
   cloudtrail_queue:
     type: aws_sqs
-    region: ${aws_region}
-    queue_url: ${ingest_queue_url}
+    region: ${AWS_REGION}
+    queue_url: ${INGEST_QUEUE_URL}
     # With acknowledgements on, a message is deleted only after ClickHouse
     # has accepted its row.
     delete_message: true
@@ -59,7 +59,7 @@ sinks:
     auth:
       strategy: basic
       user: ingest
-      password: $${CLICKHOUSE_PASSWORD}
+      password: ${CLICKHOUSE_PASSWORD}
     format: json_each_row
     skip_unknown_fields: true
     date_time_best_effort: true
